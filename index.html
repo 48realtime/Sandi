@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sandi Enkripsi - Admin Manual</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Library CryptoJS untuk Enkripsi AES -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            min-height: 100vh;
+            color: #f8fafc;
+        }
+        .glass-card {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 1rem;
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center p-4">
+
+    <div class="max-w-md w-full glass-card p-8 shadow-2xl">
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-bold text-blue-400 mb-2">Secure Vault</h1>
+            <p class="text-gray-400 text-sm">Masukkan kunci rahasia untuk membuka akses langsung atau mendekripsi data.</p>
+        </div>
+
+        <!-- Form Section -->
+        <div class="space-y-6">
+            <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Kunci Rahasia (Password)</label>
+                <input type="password" id="secret-key" placeholder="Ketik sandi di sini..." 
+                    class="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all text-white">
+            </div>
+
+            <button onclick="process()" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 rounded-lg shadow-lg transform active:scale-95 transition-all">
+                Buka Akses
+            </button>
+        </div>
+
+        <!-- Result Section -->
+        <div id="result-container" class="mt-6 hidden animate-fade-in">
+            <div class="p-4 bg-slate-900 rounded-lg border border-slate-700">
+                <div id="access-granted" class="hidden text-center">
+                    <div class="flex items-center justify-center gap-2 text-green-500 mb-4">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <span class="font-bold text-lg">Akses Terbuka!</span>
+                    </div>
+                    <p class="text-gray-400 text-sm mb-4">Status: <span id="status-msg" class="text-blue-300 font-mono">Terverifikasi</span></p>
+                    <a href="https://48realtime.github.io/Live-Backup/" target="_blank" 
+                       class="block text-center w-full bg-green-600 hover:bg-green-500 text-white py-3 rounded-md font-semibold transition-all">
+                        Kunjungi Live Backup
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Error Box -->
+        <div id="error-box" class="mt-4 hidden p-3 bg-red-900/30 border border-red-500/50 rounded-lg text-red-400 text-sm text-center">
+            Kunci salah! Akses ditolak.
+        </div>
+    </div>
+
+    <script>
+        /** * KONFIGURASI ADMIN: 
+         * 1. Bypass Direct (Tanpa Enkripsi)
+         */
+        const DIRECT_PASSWORD = "StsFreya";
+
+        /** * 2. Metode Enkripsi (Cadangan)
+         * Data ini tetap berfungsi jika Anda ingin menggunakan sistem kunci AES
+         */
+        const ENCRYPTED_DATA = "U2FsdGVkX195yU66e66e7G9Bf/hVz2yK5M/C8e6X7H8="; 
+        const ACCESS_VERIFICATION = "AKSES_DIBUKA";
+
+        function process() {
+            const key = document.getElementById('secret-key').value;
+            const errorBox = document.getElementById('error-box');
+            const resultContainer = document.getElementById('result-container');
+            const accessGranted = document.getElementById('access-granted');
+            const statusMsg = document.getElementById('status-msg');
+            
+            // Reset status awal
+            errorBox.classList.add('hidden');
+            resultContainer.classList.add('hidden');
+            accessGranted.classList.add('hidden');
+
+            if (!key) {
+                showError("Mohon masukkan kunci rahasia!");
+                return;
+            }
+
+            // CEK 1: Akses Langsung (Tanpa Enkripsi)
+            if (key === DIRECT_PASSWORD) {
+                grantAccess("Akses Langsung Diterima");
+                return;
+            }
+
+            // CEK 2: Melalui Proses Dekripsi AES (Jika kunci bukan bypass)
+            try {
+                const bytes = CryptoJS.AES.decrypt(ENCRYPTED_DATA, key);
+                const decrypted = bytes.toString(CryptoJS.enc.Utf8);
+
+                if (decrypted && decrypted.trim() === ACCESS_VERIFICATION) {
+                    grantAccess("Dekripsi Berhasil: " + decrypted);
+                } else {
+                    showError("Kunci rahasia salah!");
+                }
+            } catch (e) {
+                showError("Kunci salah atau terjadi kesalahan.");
+            }
+        }
+
+        function grantAccess(msg) {
+            const resultContainer = document.getElementById('result-container');
+            const accessGranted = document.getElementById('access-granted');
+            const statusMsg = document.getElementById('status-msg');
+
+            resultContainer.classList.remove('hidden');
+            accessGranted.classList.remove('hidden');
+            statusMsg.innerText = msg;
+            
+            // Opsional: Langsung redirect jika ingin otomatis
+            // window.location.href = "https://48realtime.github.io/Live-Backup/";
+            
+            document.getElementById('secret-key').value = "";
+        }
+
+        function showError(msg) {
+            const eb = document.getElementById('error-box');
+            eb.innerText = msg;
+            eb.classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
